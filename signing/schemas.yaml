@@ -90,6 +90,7 @@ components:
             - $ref: '#/components/schemas/AggregateAndProofRequestElectra'
             - $ref: '#/components/schemas/AggregateAndProofRequestFulu'
             - $ref: '#/components/schemas/AggregateAndProofRequestGloas'
+            - $ref: '#/components/schemas/AggregateAndProofRequestHeze'
           discriminator:
             propertyName: version
             mapping:
@@ -101,6 +102,7 @@ components:
               ELECTRA: '#/components/schemas/AggregateAndProofRequestElectra'
               FULU: '#/components/schemas/AggregateAndProofRequestFulu'
               GLOAS: '#/components/schemas/AggregateAndProofRequestGloas'
+              HEZE: '#/components/schemas/AggregateAndProofRequestHeze'
       required:
         - aggregate_and_proof
     AggregateAndProofRequestPhase0:
@@ -201,6 +203,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify AggregateAndProof request type.'
+        data:
+          $ref: "#/components/schemas/AggregateAndProofElectra"
+      required:
+        - version
+        - data
+    AggregateAndProofRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify AggregateAndProof request type.'
         data:
           $ref: "#/components/schemas/AggregateAndProofElectra"
@@ -375,10 +390,12 @@ components:
         execution_payload_bid:
           oneOf:
             - $ref: '#/components/schemas/ExecutionPayloadBidRequestGloas'
+            - $ref: '#/components/schemas/ExecutionPayloadBidRequestHeze'
           discriminator:
             propertyName: version
             mapping:
               GLOAS: '#/components/schemas/ExecutionPayloadBidRequestGloas'
+              HEZE: '#/components/schemas/ExecutionPayloadBidRequestHeze'
       required:
         - execution_payload_bid
     ExecutionPayloadBidRequestGloas:
@@ -388,6 +405,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify ExecutionPayloadBid request type.'
+        data:
+          $ref: "#/components/schemas/ExecutionPayloadBidGloas"
+      required:
+        - version
+        - data
+    ExecutionPayloadBidRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify ExecutionPayloadBid request type.'
         data:
           $ref: "#/components/schemas/ExecutionPayloadBidGloas"
@@ -413,10 +443,12 @@ components:
         execution_payload_envelope:
           oneOf:
             - $ref: '#/components/schemas/ExecutionPayloadEnvelopeRequestGloas'
+            - $ref: '#/components/schemas/ExecutionPayloadEnvelopeRequestHeze'
           discriminator:
             propertyName: version
             mapping:
               GLOAS: '#/components/schemas/ExecutionPayloadEnvelopeRequestGloas'
+              HEZE: '#/components/schemas/ExecutionPayloadEnvelopeRequestHeze'
       required:
         - execution_payload_envelope
     ExecutionPayloadEnvelopeRequestGloas:
@@ -429,6 +461,19 @@ components:
           description: 'version to identify ExecutionPayloadEnvelope request type.'
         data:
           $ref: "#/components/schemas/ExecutionPayloadEnvelopeGloas"
+      required:
+        - version
+        - data
+    ExecutionPayloadEnvelopeRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
+          description: 'version to identify ExecutionPayloadEnvelope request type.'
+        data:
+          $ref: "#/components/schemas/ExecutionPayloadEnvelopeHeze"
       required:
         - version
         - data
@@ -451,10 +496,12 @@ components:
         payload_attestation_message:
           oneOf:
             - $ref: '#/components/schemas/PayloadAttestationMessageRequestGloas'
+            - $ref: '#/components/schemas/PayloadAttestationMessageRequestHeze'
           discriminator:
             propertyName: version
             mapping:
               GLOAS: '#/components/schemas/PayloadAttestationMessageRequestGloas'
+              HEZE: '#/components/schemas/PayloadAttestationMessageRequestHeze'
       required:
         - payload_attestation_message
     PayloadAttestationMessageRequestGloas:
@@ -464,6 +511,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify PayloadAttestationMessage request type.'
+        data:
+          $ref: "#/components/schemas/PayloadAttestationDataGloas"
+      required:
+        - version
+        - data
+    PayloadAttestationMessageRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify PayloadAttestationMessage request type.'
         data:
           $ref: "#/components/schemas/PayloadAttestationDataGloas"
@@ -489,10 +549,12 @@ components:
         proposer_preferences:
           oneOf:
             - $ref: '#/components/schemas/ProposerPreferencesRequestGloas'
+            - $ref: '#/components/schemas/ProposerPreferencesRequestHeze'
           discriminator:
             propertyName: version
             mapping:
               GLOAS: '#/components/schemas/ProposerPreferencesRequestGloas'
+              HEZE: '#/components/schemas/ProposerPreferencesRequestHeze'
       required:
         - proposer_preferences
     ProposerPreferencesRequestGloas:
@@ -502,6 +564,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify ProposerPreferences request type.'
+        data:
+          $ref: "#/components/schemas/ProposerPreferencesGloas"
+      required:
+        - version
+        - data
+    ProposerPreferencesRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify ProposerPreferences request type.'
         data:
           $ref: "#/components/schemas/ProposerPreferencesGloas"
@@ -529,10 +604,12 @@ components:
         builder_request_auth:
           oneOf:
             - $ref: '#/components/schemas/BuilderRequestAuthRequestGloas'
+            - $ref: '#/components/schemas/BuilderRequestAuthRequestHeze'
           discriminator:
             propertyName: version
             mapping:
               GLOAS: '#/components/schemas/BuilderRequestAuthRequestGloas'
+              HEZE: '#/components/schemas/BuilderRequestAuthRequestHeze'
       required:
         - builder_request_auth
     BuilderRequestAuthRequestGloas:
@@ -542,6 +619,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify BuilderRequestAuth request type.'
+        data:
+          $ref: "#/components/schemas/BuilderRequestAuthGloas"
+      required:
+        - version
+        - data
+    BuilderRequestAuthRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify BuilderRequestAuth request type.'
         data:
           $ref: "#/components/schemas/BuilderRequestAuthGloas"
@@ -903,6 +993,26 @@ components:
         parent_beacon_block_root:
           type: string
           description: Bytes32 hexadecimal
+    ExecutionPayloadEnvelopeHeze:
+      type: object
+      description: >-
+        SSZ container signed by a builder, or by a proposer for self-builds, using
+        DOMAIN_BEACON_BUILDER (0x0B000000) in Heze when revealing the actual execution
+        payload. Differs from the Gloas envelope only in its execution_requests.
+      properties:
+        payload:
+          $ref: '#/components/schemas/ExecutionPayloadGloas'
+        execution_requests:
+          $ref: '#/components/schemas/ExecutionRequestsHeze'
+        builder_index:
+          type: string
+          format: uint64
+        beacon_block_root:
+          type: string
+          description: Bytes32 hexadecimal
+        parent_beacon_block_root:
+          type: string
+          description: Bytes32 hexadecimal
     ExecutionPayloadGloas:
       type: object
       description: >-
@@ -1066,6 +1176,120 @@ components:
               pubkey:
                 type: string
                 description: Bytes48 hexadecimal
+    ExecutionRequestsHeze:
+      type: object
+      description: >-
+        Heze execution requests. Extends the Gloas execution requests
+        (deposits, withdrawals, consolidations, builder_deposits, builder_exits)
+        with validator_pq_registrations and builder_pq_registrations.
+      properties:
+        deposits:
+          type: array
+          items:
+            type: object
+            properties:
+              pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              withdrawal_credentials:
+                type: string
+                description: Bytes32 hexadecimal
+              amount:
+                type: string
+                format: uint64
+              signature:
+                type: string
+                description: Bytes96 hexadecimal
+              index:
+                type: string
+                format: uint64
+        withdrawals:
+          type: array
+          items:
+            type: object
+            properties:
+              source_address:
+                type: string
+                description: Bytes20 hexadecimal
+              validator_pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              amount:
+                type: string
+                format: uint64
+        consolidations:
+          type: array
+          items:
+            type: object
+            properties:
+              source_address:
+                type: string
+                description: Bytes20 hexadecimal
+              source_pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              target_pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+        builder_deposits:
+          type: array
+          items:
+            type: object
+            properties:
+              pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              withdrawal_credentials:
+                type: string
+                description: Bytes32 hexadecimal
+              amount:
+                type: string
+                format: uint64
+              signature:
+                type: string
+                description: Bytes96 hexadecimal
+        builder_exits:
+          type: array
+          items:
+            type: object
+            properties:
+              source_address:
+                type: string
+                description: Bytes20 hexadecimal
+              pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+        validator_pq_registrations:
+          type: array
+          items:
+            type: object
+            properties:
+              source_address:
+                type: string
+                description: Bytes20 hexadecimal
+              validator_pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              pq_data:
+                type: string
+                description: Bytes80 hexadecimal
+              sweep_threshold:
+                type: string
+                format: uint16
+        builder_pq_registrations:
+          type: array
+          items:
+            type: object
+            properties:
+              source_address:
+                type: string
+                description: Bytes20 hexadecimal
+              builder_pubkey:
+                type: string
+                description: Bytes48 hexadecimal
+              pq_data:
+                type: string
+                description: Bytes40 hexadecimal
     PayloadAttestationDataGloas:
       type: object
       description: >-
@@ -1154,6 +1378,7 @@ components:
             - $ref: '#/components/schemas/BlockRequestElectra'
             - $ref: '#/components/schemas/BlockRequestFulu'
             - $ref: '#/components/schemas/BlockRequestGloas'
+            - $ref: '#/components/schemas/BlockRequestHeze'
           discriminator:
             propertyName: version
             mapping:
@@ -1165,6 +1390,7 @@ components:
               ELECTRA: '#/components/schemas/BlockRequestElectra'
               FULU: '#/components/schemas/BlockRequestFulu'
               GLOAS: '#/components/schemas/BlockRequestGloas'
+              HEZE: '#/components/schemas/BlockRequestHeze'
       required:
         - beacon_block
     BlockRequestPhase0:
@@ -1265,6 +1491,19 @@ components:
           type: string
           enum:
             - GLOAS
+          description: 'version to identify block request type.'
+        block_header:
+          $ref: "#/components/schemas/BeaconBlockHeader"
+      required:
+        - version
+        - block_header
+    BlockRequestHeze:
+      type: object
+      properties:
+        version:
+          type: string
+          enum:
+            - HEZE
           description: 'version to identify block request type.'
         block_header:
           $ref: "#/components/schemas/BeaconBlockHeader"
