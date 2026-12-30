@@ -92,6 +92,55 @@ An error response MAY carry `{"code": "...", "message": "..."}` for diagnosis. C
 on the status. A timeout, a `500`, a dropped connection or a `503` from a proxy leaves the outcome unknown: the signer
 may already have recorded the leaf. Retry only the identical request, within its deadline.
 
+### Threshold shares (optional extension)
+
+A signer MAY hold one share of a threshold leanXMSS key, with scheme `leanxmss-threshold-prawns-v0` (the threshold
+keystore ERC draft). `publicKeys?scheme=leanxmss-threshold-prawns-v0` lists the group keys of its shares. A signer that
+implements only whole keys ignores this section.
+
+A share can't produce its part of a leanXMSS signature in one call, as a BLS share can. Each share first contributes
+randomness for the leaf, which doesn't depend on the message, and only later opens its chains for the agreed message.
+So two request types carry the two phases:
+
+- **`PQ_THRESHOLD_RESERVE` (phase 1).** One signing instance per request: `instance_type` (only `ATTESTATION`), `slot`
+  and `attempts`. The signer derives the leaf from its configuration and the slot, checks coverage and its record,
+  binds the leaf to the instance durably, and returns one string of round-1 shares per attempt. It runs ahead of time,
+  for example an epoch before the duty. The request carries no fork data, root or proof.
+- **`PQ_THRESHOLD_SIGN` (phase 2).** The typed `ATTESTATION` request, the combined randomness `rho`, the leaf's
+  `commitment_proof` and the `quorums`. The signer returns the leaf and one block per quorum.
+
+A share refuses a single-call `ATTESTATION` with `400`, and a whole key refuses both threshold types with `400`.
+
+**Scheme-specific encodings,** for `leanxmss-threshold-prawns-v0`:
+- Each round-1 context is
+  `SHA-256("threshold-leanxmss/v1" || group pubkey (40 bytes) || u8(1) || u64le(slot) || u32le(attempt))`, where 1 is
+  the code for `ATTESTATION`. The signer derives it; no request carries a context.
+- A quorum is a bitmask over 0-based share indices (bit i for share i, at most 16 shares). Each quorum has exactly
+  `threshold` members, including the signer's share. Shares and blocks are 20 bytes per value.
+- Phase 1 returns, per attempt, the share for every quorum that contains the signer's share, in ascending bitmask
+  order.
+- `commitment_proof` is the leaf's 20-byte commitment, the 32-byte rows root, then the SSZ branch to the cache's
+  `hash_tree_root`. The signer verifies it against the root it holds for the key. It may be omitted only if the signer
+  already holds the authenticated commitment for the leaf.
+
+**The signer's order in phase 2:**
+1. it checks the typed request against the instance bound in phase 1 (type, slot, target) and against slashing
+   protection;
+2. it checks the commitment proof, then `rho` against the commitment;
+3. it checks the quorums: distinct, exactly `threshold` members, its own share included;
+4. it records the leaf, the message and its retry inputs durably;
+5. only then does it compute and return the blocks.
+
+An identical request returns the same output. Another quorum for the same recorded message gets its own block. A
+different message at a used leaf is refused with `412`.
+
+**What the caller needs.** A caller packs each block with the share's zero-based index. The index comes from
+deployment configuration (which signer holds which share of which group key), not from this API. How a coordinator
+agrees on messages, chooses quorums and combines blocks is outside this API. For Ethereum distributed validators it is
+specified in [distributed-validator-specs](https://github.com/ObolNetwork/distributed-validator-specs).
+
+Errors use the same status split as above, with no new codes.
+
 ## Running API Browser Locally
 
 To render the spec in a browser you will need an HTTP server to serve the `index.html` file.
