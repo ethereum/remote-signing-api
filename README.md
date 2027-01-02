@@ -102,19 +102,25 @@ A share can't produce its part of a leanXMSS signature in one call, as a BLS sha
 randomness for the leaf, which doesn't depend on the message, and only later opens its chains for the agreed message.
 So two request types carry the two phases:
 
-- **`PQ_THRESHOLD_RESERVE` (phase 1).** One signing instance per request: `instance_type` (only `ATTESTATION`), `slot`
+- **`PQ_THRESHOLD_RESERVE` (phase 1).** One signing instance per request: `instance_type` (`ATTESTATION` or
+  `PAYLOAD_ATTESTATION`, a PTC vote), `slot`
   and `attempts`. The signer derives the leaf from its configuration and the slot, checks coverage and its record,
   binds the leaf to the instance durably, and returns one string of round-1 shares per attempt. It runs ahead of time,
   for example an epoch before the duty. The request carries no fork data, root or proof.
-- **`PQ_THRESHOLD_SIGN` (phase 2).** The typed `ATTESTATION` request, the combined randomness `rho`, the leaf's
+- **`PQ_THRESHOLD_SIGN` (phase 2).** The typed request of the instance (`ATTESTATION`, or
+  `PAYLOAD_ATTESTATION_MESSAGE` for a PTC vote), the combined randomness `rho`, the leaf's
   `commitment_proof` and the `quorums`. The signer returns the leaf and one block per quorum.
 
 A share refuses a single-call `ATTESTATION` with `400`, and a whole key refuses both threshold types with `400`.
 
 **Scheme-specific encodings,** for `leanxmss-threshold-prawns-v0`:
 - Each round-1 context is
-  `SHA-256("threshold-leanxmss/v1" || group pubkey (40 bytes) || u8(1) || u64le(slot) || u32le(attempt))`, where 1 is
-  the code for `ATTESTATION`. The signer derives it; no request carries a context.
+  `SHA-256("threshold-leanxmss/v1" || group pubkey (40 bytes) || u8(code) || u64le(slot) || u32le(attempt))`, where
+  the code is 1 for `ATTESTATION` and 6 for `PAYLOAD_ATTESTATION`. The signer derives it; no request carries a context.
+- The leaf of a `PAYLOAD_ATTESTATION` instance is the key's PTC window leaf of the slot's epoch: the PTC class base plus
+  the epochs since the key's start. A validator holds at most one PTC seat per epoch, so a second instance of that type
+  in an epoch is refused with `412` (its leaf is bound). A key without a PTC range refuses the type with `400`
+  (`NO_PTC_RANGE`).
 - A quorum is a bitmask over 0-based share indices (bit i for share i, at most 16 shares). Each quorum has exactly
   `threshold` members, including the signer's share. Shares and blocks are 20 bytes per value.
 - Phase 1 returns, per attempt, the share for every quorum that contains the signer's share, in ascending bitmask

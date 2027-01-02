@@ -1353,9 +1353,10 @@ components:
           properties:
             instance_type:
               type: "string"
-              description: 'The duty the leaf will sign. Only `ATTESTATION` is defined.'
+              description: 'The duty the leaf will sign: `ATTESTATION` at the attestation leaf of the slot''s epoch, or `PAYLOAD_ATTESTATION` (a PTC vote) at the key''s PTC window leaf of that epoch. A key without a PTC range refuses `PAYLOAD_ATTESTATION` with `400` and code `NO_PTC_RANGE`.'
               enum:
                 - 'ATTESTATION'
+                - 'PAYLOAD_ATTESTATION'
             slot:
               type: "string"
               format: "uint64"
@@ -1413,7 +1414,10 @@ components:
           type: "object"
           properties:
             request:
-              $ref: '#/components/schemas/AttestationSigning'
+              description: 'The typed request of the reserved instance: `ATTESTATION`, or `PAYLOAD_ATTESTATION_MESSAGE` for a `PAYLOAD_ATTESTATION` instance'
+              oneOf:
+                - $ref: '#/components/schemas/AttestationSigning'
+                - $ref: '#/components/schemas/PayloadAttestationMessageSigning'
             rho:
               type: "string"
               pattern: "^0x[a-fA-F0-9]{40}$"
