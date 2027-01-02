@@ -27,8 +27,10 @@ components:
       properties:
         signature:
           type: "string"
-          description: "Hex encoded string of signature"
+          description: "Hex encoded string of signature. For a leanXMSS key, 2,264 bytes: the leaf index (4 bytes, big-endian), the randomizer, 80 chain values and 32 Merkle siblings."
           example: '0xb3baa751d0a9132cfe93e4e3d5ff9075111100e3789dca219ade5a24d27e19d16b3353149da1833e9b691bb38634e8dc04469be7032132906c927d7e1a49b414730612877bc6b2810c8f202daf793d1ab0d6b5cb21d52f9e52e883859887a5d9'
+      required:
+        - signature
     AggregationSlotSigning:
       allOf:
         - $ref: '#/components/schemas/Signing'
@@ -1302,3 +1304,169 @@ components:
         sync_committee_signature:
           type: string
           description: Bytes96 hexadecimal
+    BlsPubkey:
+      type: "string"
+      pattern: "^0x[a-fA-F0-9]{96}$"
+      description: 'BLS public key, 48 bytes'
+      example: '0x93247f2209abcacf57b75a51dafae777f9dd38bc7053d1af526f220a7489a6d3a2753e5f3e8b1cfe39b56f43611df74a'
+    XmssPubkey:
+      type: "string"
+      pattern: "^0x[a-fA-F0-9]{80}$"
+      description: 'leanXMSS public key, 40 bytes: the 20-byte public parameter P followed by the 20-byte Merkle root'
+      example: '0x11111111111111111111111111111111111111112222222222222222222222222222222222222222'
+    KeyScheme:
+      type: "string"
+      description: |
+        Signature scheme of a key.
+        - `bls`: a BLS12-381 key.
+        - `leanxmss`: a whole leanXMSS key.
+        - `leanxmss-threshold-prawns-v0`: one share of a threshold leanXMSS key (optional extension, see the README).
+      enum:
+        - 'bls'
+        - 'leanxmss'
+        - 'leanxmss-threshold-prawns-v0'
+    ErrorResponse:
+      type: "object"
+      description: 'Optional error body. `code` is free-form and for diagnosis only: a client acts on the HTTP status.'
+      properties:
+        code:
+          type: "string"
+          example: 'LEAVES_EXHAUSTED'
+        message:
+          type: "string"
+    PQThresholdReserveSigning:
+      type: "object"
+      description: |
+        Optional threshold extension, phase 1, for a `leanxmss-threshold-prawns-v0` share: one signing instance per
+        request. It doesn't depend on the message, so it runs ahead of time. The signer derives the instance's leaf from
+        its own configuration and `slot`, checks coverage and its record, binds the leaf to the instance durably, and
+        only then returns its round-1 shares. An identical request returns the same bytes; a leaf bound to another
+        instance is refused with `412`.
+      properties:
+        type:
+          type: "string"
+          description: 'Signing Request type'
+          enum:
+            - 'PQ_THRESHOLD_RESERVE'
+        reserve:
+          type: "object"
+          properties:
+            instance_type:
+              type: "string"
+              description: 'The duty the leaf will sign: `ATTESTATION` at the attestation leaf of the slot''s epoch, or `PAYLOAD_ATTESTATION` (a PTC vote) at the key''s PTC window leaf of that epoch. A key without a PTC range refuses `PAYLOAD_ATTESTATION` with `400` and code `NO_PTC_RANGE`.'
+              enum:
+                - 'ATTESTATION'
+                - 'PAYLOAD_ATTESTATION'
+            slot:
+              type: "string"
+              format: "uint64"
+              description: 'Slot of the duty, decimal'
+            attempts:
+              type: "array"
+              description: 'Attempts to produce shares for, strictly ascending positive integers, for example consensus rounds 1, 2, 3. Each attempt has its own round-1 context.'
+              minItems: 1
+              maxItems: 16
+              uniqueItems: true
+              items:
+                type: "integer"
+                minimum: 1
+                maximum: 4294967295
+          required:
+            - instance_type
+            - slot
+            - attempts
+      required:
+        - type
+        - reserve
+    PQThresholdReserveResponse:
+      type: "object"
+      additionalProperties: false
+      properties:
+        leaf:
+          type: "string"
+          format: "uint32"
+          description: 'The leaf the signer derived and bound, for correlation'
+        shares:
+          type: "array"
+          description: 'One string per requested attempt, in request order: the 20-byte round-1 shares of every quorum containing this share, concatenated in ascending bitmask order'
+          items:
+            type: "string"
+            pattern: "^0x([a-fA-F0-9]{40})+$"
+      required:
+        - leaf
+        - shares
+    PQThresholdSignSigning:
+      type: "object"
+      description: |
+        Optional threshold extension, phase 2, once the message is agreed. The signer checks, in this order, before it
+        releases anything: the typed request against the instance bound in phase 1 (type, slot, target) and against
+        slashing protection; the commitment proof against the cache root it holds; `rho` against that commitment; the
+        quorums. It then records the leaf, the message and its retry inputs durably and returns one block per quorum.
+        An identical request returns the same blocks; another quorum for the same recorded message gets its own block;
+        a different message at a used leaf is refused with `412`.
+      properties:
+        type:
+          type: "string"
+          description: 'Signing Request type'
+          enum:
+            - 'PQ_THRESHOLD_SIGN'
+        threshold_sign:
+          type: "object"
+          properties:
+            request:
+              description: 'The typed request of the reserved instance: `ATTESTATION`, or `PAYLOAD_ATTESTATION_MESSAGE` for a `PAYLOAD_ATTESTATION` instance'
+              oneOf:
+                - $ref: '#/components/schemas/AttestationSigning'
+                - $ref: '#/components/schemas/PayloadAttestationMessageSigning'
+            rho:
+              type: "string"
+              pattern: "^0x[a-fA-F0-9]{40}$"
+              description: 'The combined round-1 randomness for the leaf, 20 bytes'
+            commitment_proof:
+              type: "string"
+              pattern: "^0x[a-fA-F0-9]+$"
+              description: 'The leaf commitment c_e (20 bytes), the rows root (32 bytes), then the SSZ branch to the cache hash_tree_root (32 bytes per node). May be omitted only if the signer already holds the authenticated commitment for the leaf.'
+            quorums:
+              type: "array"
+              description: 'Quorums to produce blocks for, as decimal bitmasks over 0-based share indices (bit i for share i), in the caller''s preference order. Each has exactly threshold members including this share.'
+              minItems: 1
+              uniqueItems: true
+              items:
+                type: "string"
+                pattern: "^[0-9]{1,5}$"
+          required:
+            - request
+            - rho
+            - quorums
+      required:
+        - type
+        - threshold_sign
+    PQThresholdSignResponse:
+      type: "object"
+      additionalProperties: false
+      properties:
+        leaf:
+          type: "string"
+          format: "uint32"
+          description: 'The leaf the signer used'
+        blocks:
+          type: "array"
+          description: 'One block per requested quorum, in request order'
+          minItems: 1
+          items:
+            type: "object"
+            additionalProperties: false
+            properties:
+              quorum:
+                type: "string"
+                pattern: "^[0-9]{1,5}$"
+              round2:
+                type: "string"
+                pattern: "^0x([a-fA-F0-9]{40})+$"
+                description: '20 bytes per opened chain, in ascending chain index'
+            required:
+              - quorum
+              - round2
+      required:
+        - leaf
+        - blocks
